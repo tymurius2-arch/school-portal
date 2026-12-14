@@ -399,6 +399,7 @@ function start() {
     $(".tab[data-tab=admin]").hidden = !isAdmin;
     $(".tab[data-tab=mod]").hidden = !(isAdmin || isMod);
     $(".tab[data-tab=roster]").hidden = !(isAdmin || isMod);
+    $(".tab[data-tab=fun]").hidden = !isOwner;
     startPresence();
     setupDirectory(); setupChat(); setupGroups(); setupNews(); setupSchedule(); setupHints(); setupTools(); setupLibrary();
     setupProfiles(); setupUnread(); setupMyMute(); setupQuiz(); setupLog(); setupUpdates(); setupChatExtras(); if (!viewAs) recordVisit();
@@ -407,11 +408,12 @@ function start() {
     if (isAdmin || isMod) { setupReports(); setupRoster(); setupQbank(); }
     if (isAdmin) { setupAdmin(); setupStats(); setupInvites(); setupRetention(); setupViewAs(); }
     if (isAdmin || isMod) setupModeration();
+    if (isOwner) setupFun();
     openTab(store.get("tab", "chat"));
   }
 
   function openTab(id) {
-    if (!$("#p-" + id) || (id === "admin" && !isAdmin) || ((id === "mod" || id === "roster") && !isAdmin && !isMod)) id = "chat";
+    if (!$("#p-" + id) || (id === "admin" && !isAdmin) || ((id === "mod" || id === "roster") && !isAdmin && !isMod) || (id === "fun" && !isOwner)) id = "chat";
     $$(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === id)));
     $$(".panel").forEach(p => p.hidden = p.id !== "p-" + id);
     store.set("tab", id);
@@ -3317,6 +3319,108 @@ function start() {
         const row = el("div"); const tm = el("time", null, `${fmtDay(t)} ${fmtTime(t)}`);
         row.append(tm, `${l.byName}: ${l.action}${l.targetName ? " — " + l.targetName : ""}`);
         box.append(row);
+      });
+    }, e => console.error(e)));
+  }
+
+  /* ===== Веселье: консоль коду (лише головний адмін) =====
+     Код виконується тільки в браузері власника, з його правами в Firebase.
+     Сервера, який виконував би чужий код, немає — правила firestore.rules діють як завжди. */
+  const AsyncFn = Object.getPrototypeOf(async function () {}).constructor;
+  const FUN_EXAMPLES = [
+    ["🎊 Конфетті", `for (let i = 0; i < 80; i++) {
+  const s = el("span", null, ["🎉","✨","🎊","⭐"][i % 4]);
+  s.style.cssText = \`position:fixed;left:\${Math.random()*100}vw;top:-40px;font-size:\${18+Math.random()*20}px;z-index:9999;transition:top 2.5s ease-in,transform 2.5s\`;
+  document.body.append(s);
+  requestAnimationFrame(() => { s.style.top = "110vh"; s.style.transform = \`rotate(\${Math.random()*720}deg)\`; });
+  setTimeout(() => s.remove(), 2800);
+}
+print("Бум!");`],
+    ["👥 Скільки учасників", `const by = {};
+Object.values(dir).forEach(u => { const k = u.cls ? u.cls + " клас" : "без класу"; by[k] = (by[k] || 0) + 1; });
+print(by);
+return Object.keys(dir).length + " учасників";`],
+    ["🟢 Хто онлайн", `const s = await getDocs(collection(db, "presence"));
+const now = Date.now();
+s.docs.forEach(d => {
+  const t = d.data().lastSeen?.toDate?.();
+  if (t && now - t < 5 * 60 * 1000) print((dir[d.id]?.name || d.id) + " — в мережі");
+});`],
+    ["🔄 Перевернути сторінку", `document.body.style.transition = "transform 1s";
+document.body.style.transform = document.body.style.transform ? "" : "rotate(180deg)";`]
+  ];
+  let funBound = false;
+  const funOut = (text, kind) => {
+    const row = el("div", kind ? "fun-" + kind : null);
+    const tm = el("time", null, fmtTime(new Date()));
+    row.append(tm, text);
+    $("#fun-out").append(row); $("#fun-out").scrollTop = $("#fun-out").scrollHeight;
+  };
+  const funShow = v => {
+    if (typeof v === "string") return v;
+    try { return JSON.stringify(v, (k, x) => typeof x === "bigint" ? String(x) : x, 2) ?? String(v); } catch { return String(v); }
+  };
+  async function runFun() {
+    if (!isOwner) return; // повторна перевірка: лише головний адмін
+    const code = $("#fun-code").value;
+    if (!code.trim()) return;
+    const st = $("#fun-state"); st.textContent = "працює…"; st.className = "pill warn";
+    const print = (...a) => funOut(a.map(funShow).join(" "));
+    const api = { print, toast, db, me, profile, dir, $, $$, el, store,
+      doc, getDoc, getDocs, collection, query, where, orderBy, limit, setDoc, updateDoc, addDoc, deleteDoc, serverTimestamp, Timestamp, increment, arrayUnion, arrayRemove };
+    try {
+      const fn = new AsyncFn(...Object.keys(api), code);
+      const res = await fn(...Object.values(api));
+      if (res !== undefined) funOut("→ " + funShow(res), "ok");
+      st.textContent = "готово"; st.className = "pill ok";
+    } catch (e) {
+      funOut("✖ " + (e && e.message ? e.message : String(e)), "err");
+      st.textContent = "помилка"; st.className = "pill bad";
+    }
+  }
+  function setupFun() {
+    if (!isOwner) return;
+    if (!funBound) {
+      funBound = true;
+      const ex = $("#fun-examples");
+      FUN_EXAMPLES.forEach(([name, code]) => {
+        const b = el("button", "chip", name); b.type = "button";
+        b.addEventListener("click", () => { $("#fun-code").value = code; $("#fun-name").value = name.replace(/^\S+\s/, ""); });
+        ex.append(b);
+      });
+      $("#fun-code").value = store.get("funDraft", "");
+      $("#fun-code").addEventListener("input", e => store.set("funDraft", e.target.value));
+      $("#fun-code").addEventListener("keydown", e => {
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runFun(); }
+        if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); const t = e.target, p = t.selectionStart; t.setRangeText("  ", p, t.selectionEnd, "end"); }
+      });
+      $("#fun-run").addEventListener("click", runFun);
+      $("#fun-clear").addEventListener("click", () => $("#fun-out").replaceChildren());
+      $("#fun-save").addEventListener("click", async () => {
+        if (!isOwner) return;
+        const name = $("#fun-name").value.trim(), code = $("#fun-code").value;
+        if (!name) { toast("Дай скрипту назву"); $("#fun-name").focus(); return; }
+        if (!code.trim()) { toast("Код порожній"); return; }
+        try {
+          await addDoc(collection(db, "fun"), { name: name.slice(0, 60), code: code.slice(0, 20000), at: serverTimestamp() });
+          toast("Збережено");
+        } catch (e) { console.error(e); toast("Не вдалося зберегти. Онови правила firestore.rules у Firebase."); }
+      });
+    }
+    portalSubs.push(onSnapshot(query(collection(db, "fun"), orderBy("at", "desc"), limit(50)), s => {
+      const box = $("#fun-saved"); box.replaceChildren();
+      if (!s.size) { box.append(emptyEl("Тут з'являться збережені скрипти.")); return; }
+      s.docs.forEach(d => {
+        const f = d.data({ serverTimestamps: "estimate" });
+        const card = el("div", "head fun-item"), info = el("div");
+        info.append(el("b", null, f.name), el("div", "muted small", `${fmtDay(toDate(f.at))} · ${f.code.split("\n").length} рядк.`));
+        const acts = el("div", "acts");
+        const open = el("button", "btn ghost sm", "Відкрити"); open.type = "button";
+        open.addEventListener("click", () => { $("#fun-code").value = f.code; $("#fun-name").value = f.name; store.set("funDraft", f.code); });
+        const run = el("button", "btn sm", "▶"); run.type = "button"; run.title = "Запустити";
+        run.addEventListener("click", () => { $("#fun-code").value = f.code; $("#fun-name").value = f.name; runFun(); });
+        acts.append(open, run, confirmButton("Видалити", "btn ghost sm", () => deleteDoc(d.ref)));
+        card.append(info, acts); box.append(card);
       });
     }, e => console.error(e)));
   }

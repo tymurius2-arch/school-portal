@@ -152,6 +152,7 @@
       <button class="tab" role="tab" data-tab="admin" hidden>Заявки <span class="badge" id="pending-count" hidden></span></button>
       <button class="tab" role="tab" data-tab="roster" hidden>📋 Учні</button>
       <button class="tab" role="tab" data-tab="mod" hidden>Модерація <span class="badge" id="report-count" hidden></span></button>
+      <button class="tab" role="tab" data-tab="fun" hidden>🎉 Веселье</button>
     </nav>
   </header>
 
@@ -677,6 +678,31 @@
         <div class="log" id="log"></div>
       </div>
       <p class="muted small" id="mod-note">Клас змінюється одразу: у людини відкриється чат і оголошення нового класу.</p>
+    </section>
+
+    <!-- Веселье (лише головний адмін): консоль, де можна запускати свій код -->
+    <section class="panel" id="p-fun" role="tabpanel" hidden>
+      <div class="head">
+        <div><h2>🎉 Веселье</h2><p class="muted small">Бачиш лише ти. Код запускається у твоєму браузері з твоїми правами.</p></div>
+      </div>
+      <div class="card stack">
+        <div class="head"><h3>Консоль коду</h3><span class="pill" id="fun-state">готово</span></div>
+        <div class="chips" id="fun-examples" aria-label="Готові приклади"></div>
+        <label for="fun-code">JavaScript<textarea id="fun-code" class="fun-code" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="print('Привіт!'); toast('Працює');"></textarea></label>
+        <div class="row">
+          <button class="btn" type="button" id="fun-run">▶ Запустити</button>
+          <button class="btn ghost" type="button" id="fun-clear">Очистити вивід</button>
+          <input id="fun-name" maxlength="60" placeholder="Назва, щоб зберегти" aria-label="Назва скрипта">
+          <button class="btn ghost" type="button" id="fun-save">💾 Зберегти</button>
+        </div>
+        <span class="eyebrow">Вивід</span>
+        <div class="log fun-out" id="fun-out" aria-live="polite"></div>
+        <p class="muted small">Ctrl+Enter — запустити. У коді доступні: <code>print</code>, <code>toast</code>, <code>db</code>, <code>me</code>, <code>profile</code>, <code>dir</code> (учасники), <code>$</code>, <code>$$</code>, <code>el</code> і функції Firestore (<code>doc</code>, <code>getDoc</code>, <code>getDocs</code>, <code>collection</code>, <code>query</code>, <code>where</code>, <code>orderBy</code>, <code>limit</code>, <code>setDoc</code>, <code>updateDoc</code>, <code>addDoc</code>, <code>deleteDoc</code>, <code>serverTimestamp</code>). Можна <code>await</code>. Не встав код, який тобі хтось надіслав: він працюватиме від твого імені.</p>
+      </div>
+      <div class="card stack">
+        <div class="head"><h3>Мої скрипти</h3></div>
+        <div class="list" id="fun-saved"></div>
+      </div>
     </section>
 
     <section class="panel" id="p-admin" role="tabpanel" hidden>
