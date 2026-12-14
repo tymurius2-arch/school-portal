@@ -685,6 +685,19 @@
       <div class="head">
         <div><h2>🎉 Веселье</h2><p class="muted small">Бачиш лише ти. Код запускається у твоєму браузері з твоїми правами.</p></div>
       </div>
+      <div class="card stack" id="fx-box">
+        <div class="head"><h3>😈 Розіграш для учнів</h3><span class="pill" id="fx-state">усе вимкнено</span></div>
+        <p class="muted small">Натисни ефект — він одразу з'явиться в усіх учнів, у кого відкритий портал, і триматиметься, поки ти сам його не вимкнеш. Учителі й батьки нічого не побачать. Дані учнів ефекти не чіпають.</p>
+        <div class="fx-grid" id="fx-buttons"></div>
+        <div class="row">
+          <input id="fx-text" maxlength="80" placeholder="Текст для напису на екрані" aria-label="Текст для напису на екрані">
+          <button class="btn ghost" type="button" id="fx-text-save">Оновити напис</button>
+        </div>
+        <div class="row">
+          <button class="btn badb" type="button" id="fx-off">⛔ Вимкнути все</button>
+          <label class="inline" for="fx-self"><input type="checkbox" id="fx-self"> Показувати й мені</label>
+        </div>
+      </div>
       <div class="card stack">
         <div class="head"><h3>Консоль коду</h3><span class="pill" id="fun-state">готово</span></div>
         <div class="chips" id="fun-examples" aria-label="Готові приклади"></div>
@@ -754,6 +767,7 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+<div class="fx-msg" id="fx-msg" hidden></div>
 <dialog class="lightbox" id="lightbox"><img id="lightbox-img" alt="Фото з чату"><button class="btn" type="button" id="lightbox-x">Закрити</button></dialog>
 <dialog class="popup-dlg" id="popup-dlg" aria-labelledby="popup-title">
   <div class="stack">
