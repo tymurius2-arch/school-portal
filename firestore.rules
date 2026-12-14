@@ -133,6 +133,17 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
     }
 
+    // «Веселье»: збережені скрипти консолі. Читає й пише лише головний адмін (власник).
+    match /fun/{id} {
+      allow read, delete: if isOwner();
+      allow create: if isOwner()
+        && request.resource.data.keys().hasOnly(['name', 'code', 'at'])
+        && shortText(request.resource.data.name, 1, 60)
+        && shortText(request.resource.data.code, 1, 20000)
+        && request.resource.data.at == request.time;
+      allow update: if false;
+    }
+
     // Молодших модераторів призначає й знімає лише власник.
     match /mods/{uid} {
       // Схвалені учасники бачать, хто модератор (значок 🛡 у профілі).
