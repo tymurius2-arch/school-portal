@@ -671,3 +671,20 @@ input.bad{border-color:var(--bad); background:color-mix(in srgb,var(--bad) 20%,v
 .fun-out .fun-ok{color:var(--ok)}
 .fun-out .fun-err{color:var(--bad)}
 .fun-item{background:var(--surface2); padding:10px 12px; border-radius:10px}
+
+/* Розіграші для учнів (вмикає головний адмін) */
+.fx-grid{display:flex; gap:8px; flex-wrap:wrap}
+.fx-grid .chip{padding:8px 14px; font-size:.95rem}
+html.fx-flip #s-portal{rotate:180deg}
+html.fx-mirror #s-portal{scale:-1 1}
+html.fx-shake body{animation:fx-shake 1.2s ease-in-out infinite}
+html.fx-spin body{animation:fx-spin 20s linear infinite}
+@keyframes fx-shake{0%,100%{translate:0 0}25%{translate:-6px 2px}50%{translate:5px -2px}75%{translate:-3px 1px}}
+@keyframes fx-spin{to{rotate:360deg}}
+.fx-p{position:fixed; top:-40px; z-index:9998; pointer-events:none; animation:fx-fall linear forwards}
+@keyframes fx-fall{to{transform:translateY(calc(100vh + 80px)) rotate(360deg)}}
+.fx-msg{position:fixed; left:50%; top:18%; translate:-50% 0; z-index:9999; max-width:min(90vw,640px); padding:18px 24px; border-radius:var(--r);
+  background:var(--accent); color:var(--accent-ink); font-family:var(--f-display); font-size:clamp(1.2rem,4vw,2rem); text-align:center;
+  box-shadow:0 10px 40px rgba(0,0,0,.45); pointer-events:none; overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){html.fx-shake body, html.fx-spin body{animation:none}}
+html.fx-shake.fx-spin body{animation:fx-shake 1.2s ease-in-out infinite, fx-spin 20s linear infinite}

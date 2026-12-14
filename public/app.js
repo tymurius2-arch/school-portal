@@ -409,6 +409,7 @@ function start() {
     if (isAdmin) { setupAdmin(); setupStats(); setupInvites(); setupRetention(); setupViewAs(); }
     if (isAdmin || isMod) setupModeration();
     if (isOwner) setupFun();
+    setupFx();
     openTab(store.get("tab", "chat"));
   }
 
@@ -3423,6 +3424,74 @@ document.body.style.transform = document.body.style.transform ? "" : "rotate(180
         card.append(info, acts); box.append(card);
       });
     }, e => console.error(e)));
+  }
+
+  /* ===== Розіграші: ефекти, які головний адмін вмикає для всіх учнів =====
+     Лише заготовлені візуальні ефекти (жодного чужого коду). Стан лежить у funfx/current,
+     змінювати його може тільки власник; ефект тримається, поки власник його не вимкне. */
+  const FX = [["flip", "🙃 Перевернути"], ["mirror", "🪞 Дзеркало"], ["shake", "〰️ Трусити"], ["spin", "🌀 Крутити"],
+              ["confetti", "🎊 Конфетті"], ["snow", "❄️ Сніг"], ["msg", "💬 Напис"]];
+  let fxState = { on: {}, text: "" }, fxTimer = null, fxBound = false;
+  const fxApplies = () => !!profile && inPortal && (isOwner ? store.get("fxSelf", false) : profile.role === "student");
+  function fxParticle(chars) {
+    if ($$(".fx-p").length >= 40) return;
+    const p = el("span", "fx-p", chars[Math.floor(Math.random() * chars.length)]);
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.fontSize = 16 + Math.random() * 18 + "px";
+    p.style.animationDuration = 5 + Math.random() * 4 + "s";
+    p.addEventListener("animationend", () => p.remove());
+    document.documentElement.append(p);
+    setTimeout(() => p.remove(), 10000);
+  }
+  function applyFx() {
+    const on = fxApplies() ? (fxState.on || {}) : {};
+    ["flip", "mirror", "shake", "spin"].forEach(k => document.documentElement.classList.toggle("fx-" + k, !!on[k]));
+    clearInterval(fxTimer); fxTimer = null;
+    const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if ((on.confetti || on.snow) && !calm) fxTimer = setInterval(() => {
+      if (on.confetti) fxParticle(["🎉", "🎊", "✨", "⭐"]);
+      if (on.snow) fxParticle(["❄️", "❅", "❆"]);
+    }, 400);
+    if (!on.confetti && !on.snow) $$(".fx-p").forEach(p => p.remove());
+    const m = $("#fx-msg"), show = !!(on.msg && fxState.text);
+    m.hidden = !show; m.textContent = show ? fxState.text : "";
+  }
+  function renderFxControls() {
+    if (!isOwner) return;
+    const on = fxState.on || {};
+    $$("#fx-buttons button").forEach(b => b.setAttribute("aria-pressed", String(!!on[b.dataset.fx])));
+    const names = FX.filter(([k]) => on[k]).map(([, n]) => n);
+    $("#fx-state").textContent = names.length ? "увімкнено: " + names.length : "усе вимкнено";
+    $("#fx-state").className = "pill " + (names.length ? "warn" : "ok");
+    if (document.activeElement !== $("#fx-text")) $("#fx-text").value = fxState.text || "";
+  }
+  async function saveFx(on, text) {
+    if (!isOwner) return;
+    try { await setDoc(doc(db, "funfx", "current"), { on, text: String(text || "").slice(0, 80), at: serverTimestamp() }); }
+    catch (e) { console.error(e); toast("Не вийшло. Онови правила firestore.rules у Firebase."); }
+  }
+  function setupFx() {
+    if (isOwner && !fxBound) {
+      fxBound = true;
+      FX.forEach(([k, name]) => {
+        const b = el("button", "chip", name); b.type = "button"; b.dataset.fx = k;
+        b.addEventListener("click", () => {
+          const on = { ...(fxState.on || {}) }, text = $("#fx-text").value.trim();
+          if (k === "msg" && !on.msg && !text) { toast("Спершу напиши текст напису"); $("#fx-text").focus(); return; }
+          on[k] = !on[k]; saveFx(on, text);
+        });
+        $("#fx-buttons").append(b);
+      });
+      $("#fx-text-save").addEventListener("click", () => saveFx({ ...(fxState.on || {}) }, $("#fx-text").value.trim()));
+      $("#fx-off").addEventListener("click", () => saveFx({}, $("#fx-text").value.trim()));
+      $("#fx-self").checked = store.get("fxSelf", false);
+      $("#fx-self").addEventListener("change", e => { store.set("fxSelf", e.target.checked); applyFx(); });
+    }
+    const unsub = onSnapshot(doc(db, "funfx", "current"), s => {
+      fxState = s.exists() ? s.data() : { on: {}, text: "" };
+      applyFx(); renderFxControls();
+    }, () => {});
+    portalSubs.push(() => { unsub(); fxState = { on: {}, text: "" }; applyFx(); });
   }
 
   /* ===== Непрочитані повідомлення ===== */

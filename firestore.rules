@@ -144,6 +144,23 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Розіграші: які ефекти зараз увімкнено для учнів. Бачать схвалені учасники, змінює лише власник.
+    function fxFlag(on, k) { return !(k in on) || on[k] is bool; }
+    match /funfx/{id} {
+      allow read: if id == 'current' && (approved() || isAdmin());
+      allow create, update: if isOwner() && id == 'current'
+        && request.resource.data.keys().hasOnly(['on', 'text', 'at'])
+        && request.resource.data.on is map
+        && request.resource.data.on.keys().hasOnly(['flip', 'mirror', 'shake', 'spin', 'confetti', 'snow', 'msg'])
+        && fxFlag(request.resource.data.on, 'flip') && fxFlag(request.resource.data.on, 'mirror')
+        && fxFlag(request.resource.data.on, 'shake') && fxFlag(request.resource.data.on, 'spin')
+        && fxFlag(request.resource.data.on, 'confetti') && fxFlag(request.resource.data.on, 'snow')
+        && fxFlag(request.resource.data.on, 'msg')
+        && shortText(request.resource.data.text, 0, 80)
+        && request.resource.data.at == request.time;
+      allow delete: if isOwner();
+    }
+
     // Молодших модераторів призначає й знімає лише власник.
     match /mods/{uid} {
       // Схвалені учасники бачать, хто модератор (значок 🛡 у профілі).
